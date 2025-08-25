@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>💘 Private Interest Matcher · ZAMA FHEVM</title>
+    <style>
+      :root{
+        --bg: #0a0d14;         /* deep navy */
+        --ink:#e9f1ff;         /* text */
+        --mut:#99a7c4;         /* muted */
+        --card:#0f1521;        /* card bg */
+        --stroke:#1e2a3f;      /* strokes */
+        --a:#7dd3fc;           /* cyan */
+        --b:#c084fc;           /* purple */
+        --ok:#34d399;          /* green */
+        --no:#fb7185;          /* red */
+        --r: 18px;
+      }
+      *{box-sizing:border-box}
+      html,body{height:100%}
+      body{margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;background:
+        radial-gradient(900px 600px at -10% -15%, rgba(125,211,252,.12), transparent 55%),
+        radial-gradient(900px 600px at 110% 10%, rgba(192,132,252,.10), transparent 60%),
+        var(--bg);
+        color:var(--ink);}
+      .wrap{max-width:1100px;margin:0 auto;padding:22px}
+
+      /* Header */
+      header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+      .brand{display:flex;align-items:center;gap:12px}
+      .badge{padding:6px 10px;border:1px solid var(--stroke);border-radius:999px;background:rgba(255,255,255,.04);font-weight:800;letter-spacing:.3px;color:var(--mut)}
+      .title{font-weight:900;font-size:clamp(22px,3.6vw,32px);}
+      .accent{background:linear-gradient(135deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+      /* Layout */
+      .grid{display:grid;grid-template-columns:340px 1fr;gap:16px}
+      @media (max-width:960px){ .grid{grid-template-columns:1fr} }
+
+      .card{background:var(--card);border:1px solid var(--stroke);border-radius:var(--r);padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+      h2{font-size:15px;font-weight:900;margin:4px 0 10px}
+      .mut{color:var(--mut);font-size:13px}
+
+      .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      .row-1{display:grid;grid-template-columns:1fr;gap:10px}
+
+      label{display:block;margin-bottom:6px;color:var(--mut);font-size:12px;font-weight:700}
+      input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--stroke);background:#0b111c;color:var(--ink);outline:none}
+      input:focus,select:focus{border-color:#7dd3fc88;box-shadow:0 0 0 3px rgba(125,211,252,.15)}
+
+      .btn{appearance:none;border:0;cursor:pointer;border-radius:12px;padding:12px 14px;font-weight:800;letter-spacing:.2px;color:#0b111c;
+        background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 16px 40px rgba(0,0,0,.25)}
+      .btn.ghost{background:rgba(255,255,255,.04);color:var(--ink);border:1px solid var(--stroke)}
+      .btn.warn{background:linear-gradient(135deg,#fbbf24,#fb7185);color:#0b111c}
+      .btn:disabled{opacity:.55;cursor:not-allowed}
+      .actions{display:flex;gap:10px;flex-wrap:wrap}
+
+      .status{margin-top:10px;padding:12px;border-radius:12px;border:1px dashed var(--stroke);background:#0b111c;color:var(--mut);min-height:48px}
+      .result{margin-top:10px;padding:14px;border-radius:12px;border:1px solid var(--stroke);text-align:center;font-weight:900;display:none}
+      .result.good{border-color:#34d39988;background:linear-gradient(180deg,rgba(52,211,153,.12),rgba(52,211,153,.04));color:var(--ok);display:block}
+      .result.bad {border-color:#fb718588;background:linear-gradient(180deg,rgba(251,113,133,.12),rgba(251,113,133,.04));color:var(--no);display:block}
+
+      /* Interests grid */
+      .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+      .chip{padding:8px 10px;border-radius:999px;border:1px solid var(--stroke);background:#0b111c;color:var(--ink);font-size:12px;cursor:pointer}
+      .grid-interests{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+      @media (max-width:780px){ .grid-interests{grid-template-columns:repeat(2,1fr)} }
+      .tag{display:flex;align-items:center;gap:8px;border:1px solid var(--stroke);background:#0b111c;padding:10px;border-radius:10px;cursor:pointer;user-select:none}
+      .tag input{accent-color:#7dd3fc}
+
+      /* Side card visuals */
+      .divider{height:1px;background:linear-gradient(90deg,transparent, var(--stroke), transparent);margin:12px 0}
+      pre{max-height:220px;overflow:auto;background:#0a0f1b;border:1px solid var(--stroke);border-radius:12px;padding:10px;color:#a7f3d0}
+
+      /* Load spinner */
+      .loading{position:relative}
+      .loading::after{content:"";position:absolute;right:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;
+        border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spin 1s linear infinite}
+      @keyframes spin{to{transform:translateY(-50%) rotate(1turn)}}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="brand">
+          <span class="badge">ZAMA FHEVM</span>
+          <h1 class="title">Private Interest <span class="accent">Matcher</span></h1>
+        </div>
+        <button id="btnConnect" class="btn">🔗 Connect Wallet</button>
+      </header>
+
+      <section class="grid">
+        <!-- Sidebar: connection & decrypt -->
+        <div class="card">
+          <h2>Connection</h2>
+          <div class="mut">Network: <b>Sepolia</b></div>
+          <div class="divider"></div>
+          <div class="row-1">
+            <div>
+              <label>My encrypted profile handle</label>
+              <input id="myHandle" type="text" readonly placeholder="– after Submit Profile –" />
+            </div>
+            <div>
+              <label>Result handle (latest)</label>
+              <input id="resultHandle" type="text" readonly placeholder="– after Match –" />
+            </div>
+            <div>
+              <label>Manual handle (optional)</label>
+              <input id="manualHandle" type="text" placeholder="0x… to decrypt explicitly" />
+            </div>
+            <button id="btnUserDecrypt" class="btn">🗝️ Decrypt (userDecrypt)</button>
+          </div>
+
+          <div class="status" id="status">Waiting for connection…</div>
+          <div class="result" id="result"></div>
+
+          <div class="divider"></div>
+          <h2>Debug log</h2>
+          <pre id="log"></pre>
+        </div>
+
+        <!-- Main: interests + match -->
+        <div class="card">
+          <h2>Your Profile · Interests</h2>
+          <div class="mut">Select topics you like. We encrypt a 64‑bit bitmask on the client and store it privately on‑chain.</div>
+          <div class="chips">
+            <button id="btnAll" class="chip">Select All</button>
+            <button id="btnNone" class="chip">Clear</button>
+            <button id="btnInvert" class="chip">Invert</button>
+          </div>
+          <div id="tags" class="grid-interests"></div>
+
+          <div class="row">
+            <div>
+              <label>Computed bitmask (uint64)</label>
+              <input id="mask" type="text" value="0" readonly />
+            </div>
+            <div style="align-self:end;text-align:right">
+              <button id="btnSubmit" class="btn">🔒 Submit / Update Profile</button>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <h2>Match with a partner</h2>
+          <div class="row">
+            <div>
+              <label>Partner address</label>
+              <input id="partner" type="text" placeholder="0xabc…" />
+            </div>
+            <div>
+              <label>Min overlap (1..64)</label>
+              <input id="minOverlap" type="number" min="1" max="64" value="3" />
+            </div>
+          </div>
+          <div class="actions" style="margin-top:8px">
+            <button id="btnAny" class="btn warn">💞 Check ANY overlap</button>
+            <button id="btnMin" class="btn warn">🔎 Check MIN overlap</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Official Zama Relayer SDK + ethers v6 -->
+    <script type="module" crossorigin src="https://cdn.zama.ai/relayer-sdk-js/0.1.2/relayer-sdk-js.js"></script>
+    <script type="module" crossorigin src="https://cdn.jsdelivr.net/npm/ethers@6.15.0/+esm"></script>
+
+    <script type="module">
+      import { BrowserProvider, Contract, getAddress } from "https://cdn.jsdelivr.net/npm/ethers@6.15.0/+esm";
+      import { initSDK, createInstance, SepoliaConfig, generateKeypair } from "https://cdn.zama.ai/relayer-sdk-js/0.1.2/relayer-sdk-js.js";
+
+      // ---------- Config ----------
+      const CONTRACT_ADDRESS = "0xea8F27a23027dfDDF79E7A354033dA8a0ca906cd";
+      const KMS_ADDRESS      = "0x1364cBBf2cDF5032C47d8226a6f6FBD2AFCDacAC";
+      const RELAYER_URL      = "https://relayer.testnet.zama.cloud";
+      const GATEWAY_URL      = "https://gateway.sepolia.zama.ai/";
+
+      const matcherAbi = [
+        { inputs:[{name:"interestsExt",type:"bytes32"},{name:"proof",type:"bytes"}], name:"submitProfile", outputs:[], stateMutability:"nonpayable", type:"function" },
+        { inputs:[{name:"user",type:"address"}], name:"hasProfile", outputs:[{type:"bool"}], stateMutability:"view", type:"function" },
+        { inputs:[], name:"getMyInterestsHandle", outputs:[{type:"bytes32"}], stateMutability:"view", type:"function" },
+        { inputs:[{name:"other",type:"address"}], name:"checkAnyOverlap", outputs:[{type:"bytes32"}], stateMutability:"nonpayable", type:"function" },
+        { inputs:[{name:"other",type:"address"},{name:"minCommon",type:"uint8"}], name:"checkMinOverlap", outputs:[{type:"bytes32"}], stateMutability:"nonpayable", type:"function" },
+        { inputs:[{name:"x",type:"address"},{name:"y",type:"address"}], name:"getAnyOverlapHandle", outputs:[{type:"bytes32"}], stateMutability:"view", type:"function" },
+        { inputs:[{name:"x",type:"address"},{name:"y",type:"address"},{name:"minCommon",type:"uint8"}], name:"getMinOverlapHandle", outputs:[{type:"bytes32"}], stateMutability:"view", type:"function" },
+        { anonymous:false, inputs:[{indexed:true,name:"user",type:"address"},{indexed:false,name:"interestsHandle",type:"bytes32"}], name:"ProfileUpdated", type:"event" },
+        { anonymous:false, inputs:[{indexed:true,name:"a",type:"address"},{indexed:true,name:"b",type:"address"},{indexed:false,name:"resultHandle",type:"bytes32"}], name:"MatchComputedAny", type:"event" },
+        { anonymous:false, inputs:[{indexed:true,name:"a",type:"address"},{indexed:true,name:"b",type:"address"},{indexed:false,name:"minCommon",type:"uint8"},{indexed:false,name:"resultHandle",type:"bytes32"}], name:"MatchComputedMin", type:"event" },
+      ];
+
+      // ---------- DOM ----------
+      const $ = (id) => document.getElementById(id);
+      const logEl = $("log"), statusEl = $("status"), resEl = $("result");
+      const btnConnect = $("btnConnect"), btnSubmit = $("btnSubmit");
+      const btnAll = $("btnAll"), btnNone = $("btnNone"), btnInvert = $("btnInvert");
+      const tagsEl = $("tags"), maskEl = $("mask"), myHandleEl = $("myHandle");
+      const partnerEl = $("partner"), minOverlapEl = $("minOverlap");
+      const btnAny = $("btnAny"), btnMin = $("btnMin");
+      const resultHandleEl = $("resultHandle"), manualHandleEl = $("manualHandle");
+      const btnUserDecrypt = $("btnUserDecrypt");
+
+      let provider, signer, user, relayer, matcher;
+
+      // interests catalog (64)
+      const INTERESTS = [
+        "Music","Movies","Travel","Fitness","Yoga","Hiking","Gaming","Coding",
+        "Crypto","AI/ML","Books","Cooking","Coffee","Tea","Cats","Dogs",
+        "Photography","Dancing","Theatre","Museums","Startups","Investing","Meditation","Running",
+        "Cycling","Swimming","Beach","Mountains","Sci‑Fi","Fantasy","Board Games","Cars",
+        "Motorcycles","Gardening","Painting","Languages","Volunteering","Vegan","Vegetarian","Design",
+        "UX/UI","Piano","Guitar","Drums","Singing","Astronomy","Space","Nature",
+        "Sustainability","Chess","Esports","Anime","Manga","K‑Pop","Podcasts","Fashion",
+        "Blogging","Art","Comics","History","Science","Tech News","Photo+","Cooking+"
+      ];
+
+      const selected = new Array(64).fill(false);
+      function renderTags(){
+        tagsEl.innerHTML = "";
+        INTERESTS.forEach((name, i) => {
+          const id = `t_${i}`;
+          const tag = document.createElement("label");
+          tag.className = "tag";
+          tag.innerHTML = `<input type="checkbox" id="${id}" /> <span>${String(i).padStart(2,"0")}. ${name}</span>`;
+          const input = tag.querySelector("input");
+          input.checked = selected[i];
+          input.addEventListener("change", ()=>{ selected[i] = input.checked; recomputeMask(); });
+          tagsEl.appendChild(tag);
+        });
+      }
+      renderTags();
+
+      function recomputeMask(){
+        let m = 0n;
+        for (let i=0;i<64;i++){ if (selected[i]) m |= (1n << BigInt(i)); }
+        maskEl.value = m.toString();
+      }
+      recomputeMask();
+
+      btnAll.onclick    = ()=>{ selected.fill(true);  renderTags(); recomputeMask(); };
+      btnNone.onclick   = ()=>{ selected.fill(false); renderTags(); recomputeMask(); };
+      btnInvert.onclick = ()=>{ for(let i=0;i<64;i++) selected[i] = !selected[i]; renderTags(); recomputeMask(); };
+
+      function log(...args){
+        const line = args.map(x => (typeof x==="string"?x:JSON.stringify(x))).join(" ");
+        logEl.textContent += line + "\n";
+        logEl.scrollTop = logEl.scrollHeight;
+        console.log(...args);
+      }
+      function setStatus(txt){ statusEl.textContent = txt; }
+      function showResult(ok, txt){
+        resEl.classList.remove("good","bad");
+        if (ok===true) resEl.classList.add("good");
+        else if (ok===false) resEl.classList.add("bad");
+        resEl.textContent = txt;
+        resEl.style.display = "block";
+      }
+
+      // ---------- Connect ----------
+      async function connect(){
+        try{
+          btnConnect.classList.add("loading");
+          if(!window.ethereum) throw new Error("MetaMask not found");
+          provider = new BrowserProvider(window.ethereum);
+          await window.ethereum.request({ method:"wallet_switchEthereumChain", params:[{ chainId:"0xaa36a7" }] });
+          await provider.send("eth_requestAccounts", []);
+          signer = await provider.getSigner();
+          user   = await signer.getAddress();
+          const net = await provider.getNetwork();
+          if(net.chainId !== 11155111n) throw new Error("Switch to Sepolia");
+
+          await initSDK();
+          const relayerCfg = { ...SepoliaConfig, network: window.ethereum, relayerUrl: RELAYER_URL, gatewayUrl: GATEWAY_URL, debug:true };
+          const kmsCode = await provider.getCode(KMS_ADDRESS);
+          if(kmsCode === "0x") throw new Error("KMS contract not found");
+          relayer = await createInstance(relayerCfg);
+
+          matcher = new Contract(CONTRACT_ADDRESS, matcherAbi, signer);
+
+          setStatus(`Connected: ${user.slice(0,6)}…${user.slice(-4)}`);
+          btnConnect.disabled = true;
+
+          try{
+            const h = await matcher.getMyInterestsHandle();
+            if(h && h !== "0x"+"0".repeat(64)) myHandleEl.value = h;
+          }catch{}
+        }catch(e){ setStatus(`❌ ${e.message}`); log("connect error:", e); }
+        finally{ btnConnect.classList.remove("loading"); }
+      }
+      btnConnect.onclick = connect;
+
+      function validateAddr(a){ return /^0x[a-fA-F0-9]{40}$/.test(a || ""); }
+
+      // ---------- Submit profile ----------
+      btnSubmit.onclick = async ()=>{
+        try{
+          if(!signer || !relayer) throw new Error("Connect wallet first");
+          const m = BigInt(maskEl.value || "0");
+          setStatus("Encrypting & submitting profile…");
+          btnSubmit.classList.add("loading");
+
+          const buf = relayer.createEncryptedInput(getAddress(CONTRACT_ADDRESS), getAddress(user));
+          buf.add64(m);
+          const { handles, inputProof } = await buf.encrypt();
+          log("encrypt ->", handles[0], "proofLen=", inputProof.length);
+
+          const tx = await matcher.submitProfile(handles[0], inputProof, { gasLimit: 3_000_000 });
+          log("submit tx:", tx.hash);
+          const rc = await tx.wait();
+
+          let handle = "";
+          try{
+            for(const lg of rc.logs){
+              try{ const p = matcher.interface.parseLog(lg); if(p && p.name === "ProfileUpdated"){ handle = p.args.interestsHandle; break; } }catch{}
+            }
+          }catch{}
+          myHandleEl.value = handle || (await matcher.getMyInterestsHandle());
+          setStatus("✅ Profile stored (encrypted)");
+        }catch(e){ setStatus(`❌ ${e.message}`); log("submit error:", e); }
+        finally{ btnSubmit.classList.remove("loading"); }
+      };
+
+      // ---------- Match: ANY ----------
+      btnAny.onclick = async ()=>{
+        try{
+          if(!signer || !matcher) throw new Error("Connect wallet first");
+          const other = partnerEl.value.trim();
+          if(!validateAddr(other)) throw new Error("Invalid partner address");
+          if(other.toLowerCase() === user.toLowerCase()) throw new Error("Partner must be different");
+
+          setStatus("Matching (ANY overlap)…");
+          btnAny.classList.add("loading");
+          resEl.style.display="none";
+          resultHandleEl.value = "";
+
+          const tx = await matcher.checkAnyOverlap(other, { gasLimit: 3_000_000 });
+          log("any tx:", tx.hash);
+          const rc = await tx.wait();
+
+          let handle = "";
+          for(const lg of rc.logs){
+            try{ const p = matcher.interface.parseLog(lg); if(p && p.name === "MatchComputedAny"){ handle = p.args.resultHandle; break; } }catch{}
+          }
+          if(!handle){ handle = await matcher.getAnyOverlapHandle(user, other); }
+          resultHandleEl.value = handle;
+          setStatus("✅ ANY overlap computed. Decryptable by both users.");
+        }catch(e){ setStatus(`❌ ${e.message}`); log("any error:", e); }
+        finally{ btnAny.classList.remove("loading"); }
+      };
+
+      // ---------- Match: MIN ----------
+      btnMin.onclick = async ()=>{
+        try{
+          if(!signer || !matcher) throw new Error("Connect wallet first");
+          const other = partnerEl.value.trim();
+          const min   = Number(minOverlapEl.value || "1");
+          if(!validateAddr(other)) throw new Error("Invalid partner address");
+          if(other.toLowerCase() === user.toLowerCase()) throw new Error("Partner must be different");
+          if(!(min>=1 && min<=64)) throw new Error("min must be 1..64");
+
+          setStatus(`Matching (>= ${min} common interests)…`);
+          btnMin.classList.add("loading");
+          resEl.style.display="none";
+          resultHandleEl.value = "";
+
+          const tx = await matcher.checkMinOverlap(other, min, { gasLimit: 3_000_000 });
+          log("min tx:", tx.hash);
+          const rc = await tx.wait();
+
+          let handle = "";
+          for(const lg of rc.logs){
+            try{ const p = matcher.interface.parseLog(lg); if(p && p.name === "MatchComputedMin"){ handle = p.args.resultHandle; break; } }catch{}
+          }
+          if(!handle){ handle = await matcher.getMinOverlapHandle(user, other, min); }
+          resultHandleEl.value = handle;
+          setStatus("✅ MIN overlap computed. Decryptable by both users.");
+        }catch(e){ setStatus(`❌ ${e.message}`); log("min error:", e); }
+        finally{ btnMin.classList.remove("loading"); }
+      };
+
+      // ---------- Decrypt (userDecrypt via EIP-712) ----------
+      async function userDecryptHandles(handles){
+        const kp = await generateKeypair();
+        const startTs = Math.floor(Date.now()/1000).toString();
+        const days = "7";
+        const eip712 = relayer.createEIP712(kp.publicKey, [CONTRACT_ADDRESS], startTs, days);
+        const sig = await signer.signTypedData(
+          eip712.domain,
+          { UserDecryptRequestVerification: eip712.types.UserDecryptRequestVerification },
+          eip712.message
+        );
+        const pairs = handles.map(h => ({ handle: h, contractAddress: CONTRACT_ADDRESS }));
+        return await relayer.userDecrypt(pairs, kp.privateKey, kp.publicKey, sig.replace("0x",""), [CONTRACT_ADDRESS], user, startTs, days);
+      }
+
+      btnUserDecrypt.onclick = async ()=>{
+        try{
+          if(!relayer || !signer) throw new Error("Connect wallet first");
+          const chosen = (manualHandleEl.value && manualHandleEl.value.startsWith("0x")) ? manualHandleEl.value : resultHandleEl.value;
+          if(!chosen || chosen === "0x"+"0".repeat(64)) throw new Error("No handle to decrypt");
+
+          setStatus("Decrypting (userDecrypt + EIP-712)…");
+          btnUserDecrypt.classList.add("loading");
+
+          const out = await userDecryptHandles([chosen]);
+          const val = out[chosen] ?? out[String(chosen)];
+          const num = (typeof val === "bigint") ? Number(val) : Number(val);
+          const ok  = (num === 1);
+          showResult(ok, ok ? "💚 It's a match!" : "💤 No match yet");
+          setStatus("✅ Decryption finished");
+        }catch(e){ setStatus(`❌ ${e.message}`); log("decrypt error:", e); }
+        finally{ btnUserDecrypt.classList.remove("loading"); }
+      };
+
+      // chain/account change → refresh
+      if (window.ethereum?.on){
+        window.ethereum.on("chainChanged", () => window.location.reload());
+        window.ethereum.on("accountsChanged", () => window.location.reload());
+      }
+    </script>
+  </body>
+</html>
